@@ -7,7 +7,7 @@ from classes.system import SystemModel
 class StepModeGUI:
     def __init__(self, root):
         self.root = root
-        self.root.title("СМО: Вариант 10 — Пошаговый режим (Метод особых состояний)")
+        self.root.title("СМО: Вариант 10 — ООП Архитектура (ОД1)")
         self.root.geometry("980x740")
 
         self.model = SystemModel(num_sources=3, num_devices=3, buffer_size=5)
@@ -175,16 +175,16 @@ class StepModeGUI:
         self._update_display()
 
     def _update_display(self):
+        active_pkg = self.model.dispatcher_get.active_package_source
         self.lbl_time.config(
-            text=f"Текущее модельное время: {self.model.current_time:.3f} | "
-            f"Указатель прибора (Д2П2): П{self.model.device_pointer + 1} | "
-            f"Активный пакет (Д2Б5): {'И' + str(self.model.active_package_source) if self.model.active_package_source else 'нет'}"
+            text=f"Время: {self.model.current_time:.3f} | "
+            f"Указатель (Д2П2): П{self.model.dispatcher_get.device_pointer + 1} | "
+            f"Пакет (Д2Б5): {'И' + str(active_pkg) if active_pkg else 'нет'}"
         )
         self.lbl_action.config(text=self.model.last_action_desc)
 
         for item in self.tree_cal.get_children():
             self.tree_cal.delete(item)
-
         for i in range(self.model.num_sources):
             self.tree_cal.insert(
                 "",
@@ -193,15 +193,14 @@ class StepModeGUI:
                     f"И{i + 1}",
                     f"{self.model.next_gen_times[i]:.3f}",
                     "Генерация",
-                    self.model.req_counters[i],
+                    self.model.sources[i].req_counter,
                     self.model.dropped_counters[i],
                 ),
             )
 
         for item in self.tree_buf.get_children():
             self.tree_buf.delete(item)
-
-        for idx, req in enumerate(self.model.buffer):
+        for idx, req in enumerate(self.model.buffer.queue):
             if req is None:
                 self.tree_buf.insert("", tk.END, values=(f"#{idx + 1}", "—", "—", "—"))
             else:
@@ -210,23 +209,25 @@ class StepModeGUI:
                     tk.END,
                     values=(
                         f"#{idx + 1}",
-                        f"И{req.source_id}.{req.req_number}",
-                        f"И{req.source_id}",
-                        f"{req.gen_time:.3f}",
+                        str(req),
+                        f"И{req.get_source_id()}",
+                        f"{req.get_generation_time():.3f}",
                     ),
                 )
 
         for item in self.tree_dev.get_children():
             self.tree_dev.delete(item)
-
-        for i in range(self.model.num_devices):
-            busy = self.model.devices_busy[i]
-            req = self.model.devices_req[i]
+        for i, dev in enumerate(self.model.devices):
+            busy = dev.is_busy
+            req = dev.current_req
             rel_t = self.model.device_release_times[i]
-            state_str = "Занят" if busy else "Свободен"
-            req_str = f"И{req.source_id}.{req.req_number}" if req else "—"
-            rel_str = f"{rel_t:.3f}" if busy else "—"
-
             self.tree_dev.insert(
-                "", tk.END, values=(f"П{i + 1}", state_str, req_str, rel_str)
+                "",
+                tk.END,
+                values=(
+                    f"П{i + 1}",
+                    "Занят" if busy else "Свободен",
+                    str(req) if req else "—",
+                    f"{rel_t:.3f}" if busy else "—",
+                ),
             )
