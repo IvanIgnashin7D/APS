@@ -117,12 +117,12 @@ class SystemModel:
         self.reset()
         t_alpha = 1.643
         delta = 0.1
-        max_N = 25000
-        target_N = 100
+        max_n = 25000
+        target_n = 100
         prev_p = None
 
         while True:
-            while sum(src.req_counter for src in self.sources) < target_N:
+            while sum(src.req_counter for src in self.sources) < target_n:
                 self.step(silent=True)
 
             total_gen = sum(src.req_counter for src in self.sources)
@@ -130,20 +130,20 @@ class SystemModel:
             p = total_dropped / total_gen if total_gen > 0 else 0.0
 
             if p > 0:
-                calc_N = min(int((t_alpha**2 * (1.0 - p)) / (p * delta**2)), max_N)
+                calc_n = min(int((t_alpha**2 * (1.0 - p)) / (p * delta**2)), max_n)
             else:
-                calc_N = 5000
+                calc_n = 5000
 
             converged = (
                 prev_p is not None and prev_p > 0 and abs(p - prev_p) < delta * prev_p
             )
 
-            if total_gen >= calc_N or total_gen >= max_N or converged:
+            if total_gen >= calc_n or total_gen >= max_n or converged:
                 self.stop_generation = True
                 break
 
             prev_p = p
-            target_N = max(calc_N, total_gen + 100)
+            target_n = max(calc_n, total_gen + 100)
 
         while self.step(silent=True):
             pass

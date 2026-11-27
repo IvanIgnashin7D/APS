@@ -338,7 +338,7 @@ class StepModeGUI:
                     "", tk.END, values=(f"П{d['id']}", f"{d['k_isp']:.4f}")
                 )
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             messagebox.showerror("Ошибка", str(e))
 
     def _update_display(self):
