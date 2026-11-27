@@ -146,7 +146,7 @@ class SystemModel:
             target_n = max(calc_n, total_gen + 100)
 
         while self.step(silent=True):
-            pass
+            print()
 
         return self.calculate_statistics()
 
